@@ -1,6 +1,7 @@
 import { Calendar, MapPin, PenBox, Verified } from "lucide-react";
 import moment from "moment";
 import { useSelector } from "react-redux";
+import { Link } from "react-router-dom";
 
 const UserProfileInfo = ({ user, posts, profileId, setShowEdit }) => {
   const currentUser = useSelector((state) => state.user.value);
@@ -26,7 +27,7 @@ const UserProfileInfo = ({ user, posts, profileId, setShowEdit }) => {
                   {user.full_name}
                 </h1>
 
-                <Verified className="w-6 h-6 text-blue-500" />
+                {user.isVerified && <Verified className="w-6 h-6 text-gold" title="Verified student" />}
               </div>
               <p>{user.username ? `@${user.username}` : "Add a username"}</p>
             </div>
@@ -41,6 +42,30 @@ const UserProfileInfo = ({ user, posts, profileId, setShowEdit }) => {
             )}
           </div>
           <p className="text-gray-700 text-sm max-w-md mt-4">{user.bio}</p>
+          {user.university && (
+            <p className="text-sm text-gray-700 mt-3">
+              {[user.major, user.university, user.role === "graduate" ? "Graduate" : user.year && `Year ${user.year}`]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2 mt-2">
+            {[...new Set([...(user.skills || []), ...(user.interests || [])])].map((tag) => (
+              <span key={tag} className="text-xs px-2 py-1 rounded-full bg-indigo-50 text-indigo-700">
+                {tag}
+              </span>
+            ))}
+          </div>
+          {isOwnProfile && (
+            <Link to="/onboarding" className="inline-block text-sm text-indigo-600 mt-2">
+              Edit academic info
+            </Link>
+          )}
+          {isOwnProfile && !user.isVerified && (
+            <Link to="/verify" className="inline-block text-sm text-indigo-600 mt-2 ms-4">
+              Verify student status
+            </Link>
+          )}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-500 mt-4 ">
             <span className="flex items-center gap-1.5">
               <MapPin className="w-4 h-4" />

@@ -2,6 +2,7 @@ import { useAuth } from "@clerk/clerk-react";
 import { MapPin, MessageCircle, Plus, UserPlus } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { BadgeCheck } from "lucide-react";
 import { fetchUser } from "../features/user/userSlice";
 import toast from "react-hot-toast";
 import api from "../api/axios";
@@ -67,6 +68,7 @@ const UserCard = ({ user }) => {
 
         <p className="mt-4 font-bold text-gray-900 truncate px-2">
           {user.full_name}
+          {user.isVerified && <BadgeCheck className="inline w-4 h-4 ms-1 text-gold" />}
         </p>
         {user.username && (
           <p className="text-gray-400 text-sm font-medium">@{user.username}</p>

@@ -11,6 +11,10 @@ import { serve } from "inngest/express";
 
 import userRouter from "./routes/userRoutes.js";
 import postRouter from "./routes/postRoutes.js";
+import resourceRouter from "./routes/resourceRoutes.js";
+import projectRouter from "./routes/projectRoutes.js";
+import notificationRouter from "./routes/notificationRoutes.js";
+import { reportRouter, adminRouter } from "./routes/reportRoutes.js";
 import storyRouter from "./routes/storyRouter.js";
 import messageRoutes from "./routes/messageRoutes.js";
 
@@ -51,6 +55,11 @@ app.get("/", (req, res) => res.send("server is running"));
 app.use("/api/inngest", serve({ client: inngest, functions }));
 app.use("/api/user", userRouter);
 app.use("/api/post", postRouter);
+app.use("/api/resource", resourceRouter);
+app.use("/api/project", projectRouter);
+app.use("/api/notification", notificationRouter);
+app.use("/api/report", reportRouter);
+app.use("/api/admin", adminRouter);
 app.use("/api/story", storyRouter);
 app.use("/api/message", messageRoutes);
 

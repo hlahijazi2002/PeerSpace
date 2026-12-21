@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import userReducer from "../features/user/userSlice.js";
 import connectionsReducer from "../features/connections/connectionSlice.js";
+import notificationReducer from "../features/notifications/notificationSlice.js";
 import messageReducer from "../features/message/messagesSlice.js";
 
 export const store = configureStore({
@@ -8,5 +9,6 @@ export const store = configureStore({
     user: userReducer,
     connections: connectionsReducer,
     messages: messageReducer,
+    notifications: notificationReducer,
   },
 });

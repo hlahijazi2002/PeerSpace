@@ -1,82 +1,88 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Loading from "../components/Loading";
-import { Search } from "lucide-react";
 import UserCard from "../components/UserCard";
 import { useAuth } from "@clerk/clerk-react";
-import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import api from "../api/axios.js";
-import { fetchUser } from "../features/user/userSlice.js";
+
+const empty = { input: "", university: "", major: "", year: "" };
+const field = "w-full p-2 border border-gray-300 rounded-md bg-white text-sm";
 
 const Discover = () => {
-  const [input, setInput] = useState("");
+  const [filters, setFilters] = useState(empty);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
   const { getToken } = useAuth();
-  const dispatch = useDispatch();
 
-  const handleSearch = async (e) => {
-    if (e.key === "Enter") {
+  const load = useCallback(
+    async (values) => {
+      setLoading(true);
       try {
-        setUsers([]);
-        setLoading(true);
-        const { data } = await api.post(
-          "/api/user/discover",
-          { input },
-          {
-            headers: { Authorization: `Bearer ${await getToken()}` },
-          },
-        );
-        data.success ? setUsers(data.users) : toast.error(data.message);
-        setLoading(false);
-        setInput("");
+        const { data } = await api.post("/api/user/discover", values, {
+          headers: { Authorization: `Bearer ${await getToken()}` },
+        });
+        if (data.success) {
+          setUsers(data.users);
+          setSearched(Object.values(values).some((v) => String(v).trim()));
+        } else {
+          toast.error(data.message);
+        }
       } catch (error) {
         toast.error(error.message);
       }
       setLoading(false);
-    }
-  };
+    },
+    [getToken],
+  );
 
   useEffect(() => {
-    getToken().then((token) => {
-      dispatch(fetchUser);
-    });
-  }, [dispatch, getToken]);
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-white ">
-      <div className="max-w-6xl mx-auto p-6">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">
-            Discover People
-          </h1>
-          <p className="text-slate-600">
-            Connect with amazing people and grow your network
-          </p>
-        </div>
+    load(empty);
+  }, [load]);
 
-        <div className="relative">
-          <div className="mb-8 shadow-md rounded-md border border-slate-200/60 bg-white/80">
-            <div className="p-6">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
-                <input
-                  type="text"
-                  placeholder="Search people by name, username, "
-                  className="pl-10 sm:pl-12 py-2 w-full border border-gray-300 rounded-md max-sm:text-sm"
-                  onChange={(e) => setInput(e.target.value)}
-                  value={input}
-                  onKeyUp={handleSearch}
-                />
-              </div>
-            </div>
-          </div>
+  const bind = (name) => ({
+    value: filters[name],
+    onChange: (e) => setFilters({ ...filters, [name]: e.target.value }),
+    className: field,
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    load(filters);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <div className="max-w-6xl mx-auto p-6">
+        <h1 className="text-3xl font-bold text-slate-900 mb-6">Discover People</h1>
+
+        <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-8">
+          <input {...bind("input")} placeholder="Name, skill or interest" />
+          <input {...bind("university")} placeholder="University" />
+          <input {...bind("major")} placeholder="Major" />
+          <select {...bind("year")}>
+            <option value="">Any year</option>
+            {[1, 2, 3, 4, 5, 6, 7].map((y) => (
+              <option key={y} value={y}>Year {y}</option>
+            ))}
+          </select>
+          <button className="p-2 rounded-md bg-indigo-600 text-white text-sm">Search</button>
+        </form>
+
+        <h2 className="font-semibold text-slate-700 mb-4">
+          {searched ? "Results" : "Suggested for you"}
+        </h2>
+        {loading ? (
+          <Loading height="40vh" />
+        ) : users.length === 0 ? (
+          <p className="text-slate-500">No users found.</p>
+        ) : (
           <div className="flex flex-wrap gap-6">
-            {users.map((user) => {
-              return <UserCard user={user} key={user._id} />;
-            })}
+            {users.map((user) => (
+              <UserCard user={user} key={user._id} />
+            ))}
           </div>
-          {loading && <Loading height="60vh" />}
-        </div>
+        )}
       </div>
     </div>
   );

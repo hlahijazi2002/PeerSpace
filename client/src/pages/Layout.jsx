@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, Navigate, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import Loading from "../components/Loading";
 import SideBar from "../components/SideBar";
+import useNotificationSocket from "../hooks/useNotificationSocket";
 import { useSelector } from "react-redux";
 
 function Layout() {
@@ -11,6 +12,10 @@ function Layout() {
   const error = useSelector((state) => state.user.error);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const { pathname } = useLocation();
+
+  useNotificationSocket(Boolean(user?._id));
 
   if (loading) {
     return <Loading />;
@@ -33,6 +38,10 @@ function Layout() {
 
   if (!user) {
     return <Loading />;
+  }
+
+  if (!user.university && pathname !== "/onboarding") {
+    return <Navigate to="/onboarding" replace />;
   }
 
   return (

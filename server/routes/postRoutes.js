@@ -10,6 +10,8 @@ import {
   repostPost,
   undoRepost,
   getUserReposts,
+  editPost,
+  deletePost,
 } from "../controllers/postController.js";
 
 const postRouter = express.Router();
@@ -17,6 +19,8 @@ const postRouter = express.Router();
 postRouter.post("/add", upload.array("image", 4), protect, addPost);
 postRouter.get("/feed", protect, getFeedPosts);
 postRouter.post("/like", protect, likePost);
+postRouter.post("/edit", protect, editPost);
+postRouter.delete("/:id", protect, deletePost);
 
 postRouter.post("/comment/add", protect, addComment);
 postRouter.get("/comments/:postId", protect, getPostComments);

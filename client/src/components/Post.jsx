@@ -14,6 +14,7 @@ import { useSelector } from "react-redux";
 import api from "../api/axios";
 import { useAuth } from "@clerk/clerk-react";
 import toast from "react-hot-toast";
+import ReportButton from "./ReportButton";
 
 const Post = ({ post }) => {
   const { getToken } = useAuth();
@@ -33,6 +34,44 @@ const Post = ({ post }) => {
   const [commentText, setCommentText] = useState("");
   const [loadingComments, setLoadingComments] = useState(false);
   const [sendingComment, setSendingComment] = useState(false);
+
+  const [content, setContent] = useState(post.content || "");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [deleted, setDeleted] = useState(false);
+  const isOwner = post.user?._id === currentUser?._id;
+
+  const authHeaders = async () => ({
+    headers: { Authorization: `Bearer ${await getToken()}` },
+  });
+
+  const handleSaveEdit = async () => {
+    try {
+      const { data } = await api.post(
+        "/api/post/edit",
+        { postId: post._id, content: draft },
+        await authHeaders(),
+      );
+      if (!data.success) throw new Error(data.message);
+      setContent(data.content);
+      setEditing(false);
+      toast.success(data.message);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm("Delete this post? This cannot be undone.")) return;
+    try {
+      const { data } = await api.delete(`/api/post/${post._id}`, await authHeaders());
+      if (!data.success) throw new Error(data.message);
+      setDeleted(true);
+      toast.success(data.message);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message);
+    }
+  };
 
   // Repost Post
   const handleRepost = async (e) => {
@@ -168,11 +207,13 @@ const Post = ({ post }) => {
     }
   };
 
-  const postWithHashtags = post.content
-    ? post.content.replace(/(#\w+)/g, '<span class="text-indigo-600">$&</span>')
+  const postWithHashtags = content
+    ? content.replace(/(#\w+)/g, '<span class="text-indigo-600">$&</span>')
     : "";
 
   const cleanHTML = DOMPurify.sanitize(postWithHashtags);
+
+  if (deleted) return null;
 
   return (
     <>
@@ -209,17 +250,53 @@ const Post = ({ post }) => {
           <div>
             <div className="flex items-center space-x-1">
               <span>{post.user?.full_name}</span>
-              <BadgeCheck />
+              {post.user?.isVerified && <BadgeCheck className="text-gold" />}
             </div>
 
             <div className="text-green-500 text-sm">
               {post.user?.username} * {moment(post.createdAt).fromNow()}
             </div>
           </div>
+
+          {isOwner && !editing && (
+            <div className="ml-auto flex gap-3 text-sm">
+              <button
+                onClick={() => {
+                  setDraft(content);
+                  setEditing(true);
+                }}
+                className="text-indigo-600"
+              >
+                Edit
+              </button>
+              <button onClick={handleDelete} className="text-red-600">
+                Delete
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Post Content */}
-        {post.content && (
+        {editing && (
+          <div className="space-y-2">
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={5000}
+              rows={4}
+              className="w-full rounded-md border border-gray-300 p-2 text-sm"
+            />
+            <div className="flex justify-end gap-3 text-sm">
+              <button onClick={() => setEditing(false)} className="text-gray-500">
+                Cancel
+              </button>
+              <button onClick={handleSaveEdit} className="text-indigo-600 font-medium">
+                Save
+              </button>
+            </div>
+          </div>
+        )}
+        {content && !editing && (
           <div
             className="text-gray-800 text-sm whitespace-pre-line"
             dangerouslySetInnerHTML={{ __html: cleanHTML }}
@@ -278,6 +355,12 @@ const Post = ({ post }) => {
             <Repeat2 className="w-4 h-4" />
             <span>{repostsCount}</span>
           </button>
+
+          {post.user?._id !== currentUser?._id && (
+            <span className="ml-auto">
+              <ReportButton type="post" id={post._id} />
+            </span>
+          )}
         </div>
       </div>
 

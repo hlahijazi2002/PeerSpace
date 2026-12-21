@@ -4,6 +4,8 @@ import Post from "../models/Post.js";
 import User from "../models/User.js";
 import Comment from "../models/Comment.js";
 import Repost from "../models/Repost.js";
+import { notify } from "../utils/notify.js";
+import Notification from "../models/Notification.js";
 
 // Add Post
 export const addPost = async (req, res) => {
@@ -247,6 +249,10 @@ export const likePost = async (req, res) => {
 
     await post.save();
 
+    if (!alreadyLiked) {
+      await notify({ to: post.user, from: userId, type: "like", ref: String(post._id), link: `/profile/${post.user}` });
+    }
+
     return res.json({
       success: true,
       message: alreadyLiked
@@ -291,6 +297,8 @@ export const addComment = async (req, res) => {
       user: userId,
       content: content.trim(),
     });
+
+    await notify({ to: post.user, from: userId, type: "comment", ref: String(post._id), link: `/profile/${post.user}` });
 
     const populatedComment = await Comment.findById(comment._id).populate(
       "user",
@@ -369,6 +377,8 @@ export const repostPost = async (req, res) => {
       post: postId,
       user: userId,
     });
+
+    await notify({ to: post.user, from: userId, type: "repost", ref: String(post._id), link: `/profile/${post.user}` });
 
     return res.json({
       success: true,
@@ -492,5 +502,47 @@ export const getUserReposts = async (req, res) => {
       success: false,
       message: error.message,
     });
+  }
+};
+
+// Edit the text of your own post
+export const editPost = async (req, res) => {
+  try {
+    const { userId } = req.auth();
+    const { postId, content } = req.body;
+    const text = String(content || "").trim();
+
+    const post = await Post.findOne({ _id: postId, user: userId });
+    if (!post) return res.status(404).json({ success: false, message: "Post not found" });
+    if (!text && !post.image_urls?.length) {
+      return res.status(400).json({ success: false, message: "A post needs text or an image" });
+    }
+    if (text.length > 5000) {
+      return res.status(400).json({ success: false, message: "Post is too long" });
+    }
+
+    post.content = text;
+    await post.save();
+    res.json({ success: true, message: "Post updated", content: post.content });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Delete your own post with everything attached to it
+export const deletePost = async (req, res) => {
+  try {
+    const { userId } = req.auth();
+    const post = await Post.findOneAndDelete({ _id: req.params.id, user: userId });
+    if (!post) return res.status(404).json({ success: false, message: "Post not found" });
+
+    await Promise.all([
+      Comment.deleteMany({ post: post._id }),
+      Repost.deleteMany({ post: post._id }),
+      Notification.deleteMany({ ref: String(post._id) }),
+    ]);
+    res.json({ success: true, message: "Post deleted" });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };

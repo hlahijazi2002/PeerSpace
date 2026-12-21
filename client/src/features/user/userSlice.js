@@ -55,10 +55,32 @@ export const updateUser = createAsyncThunk(
   },
 );
 
+export const updateAcademic = createAsyncThunk(
+  "user/academic",
+  async ({ info, token }, { rejectWithValue }) => {
+    try {
+      const { data } = await api.post("/api/user/academic", info, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!data.success) throw new Error(data.message);
+      toast.success(data.message);
+      return data.user;
+    } catch (error) {
+      const message = error.response?.data?.message || error.message;
+      toast.error(message);
+      return rejectWithValue(message);
+    }
+  },
+);
+
 const userSlice = createSlice({
   name: "user",
   initialState,
-  reducers: {},
+  reducers: {
+    setUser: (state, action) => {
+      state.value = action.payload;
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchUser.pending, (state) => {
@@ -73,10 +95,14 @@ const userSlice = createSlice({
         state.loading = false;
         state.error = action.payload || action.error.message;
       })
+      .addCase(updateAcademic.fulfilled, (state, action) => {
+        state.value = action.payload;
+      })
       .addCase(updateUser.fulfilled, (state, action) => {
         state.value = action.payload;
       });
   },
 });
 
+export const { setUser } = userSlice.actions;
 export default userSlice.reducer;

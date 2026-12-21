@@ -1,5 +1,6 @@
 import imagekit from "../configs/imageKit.js";
 import User from "../models/User.js";
+import { notify } from "../utils/notify.js";
 import fs from "fs";
 import Connection from "../models/Connections.js";
 import Post from "../models/Post.js";
@@ -35,7 +36,7 @@ export const getUserData = async (req, res) => {
             username,
           username,
           profile_picture: clerkUser.imageUrl,
-          bio: "Hey there! I am using knot",
+          bio: "Hey there! I am using PeerSpace",
         });
       } catch (err) {
         if (err.code !== 11000) throw err;
@@ -45,6 +46,47 @@ export const getUserData = async (req, res) => {
     }
 
     res.json({ success: true, user });
+  } catch (error) {
+    console.log(error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// Update academic info
+export const updateAcademicInfo = async (req, res) => {
+  try {
+    const { userId } = req.auth();
+    const { role, university, major, year, skills, interests } = req.body;
+
+    if (!university?.trim() || !major?.trim()) {
+      return res.status(400).json({ success: false, message: "University and major are required" });
+    }
+    if (role === "student" && !year) {
+      return res.status(400).json({ success: false, message: "Study year is required" });
+    }
+
+    const clean = (list) =>
+      Array.isArray(list)
+        ? [...new Set(list.map((v) => String(v).trim()).filter(Boolean))].slice(0, 15)
+        : [];
+
+    const user = await User.findByIdAndUpdate(
+      userId,
+      {
+        role,
+        university,
+        major,
+        year: role === "student" ? Number(year) : null,
+        skills: clean(skills),
+        interests: clean(interests),
+      },
+      { new: true, runValidators: true },
+    );
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+    res.json({ success: true, user, message: "Academic info saved" });
   } catch (error) {
     console.log(error);
     res.status(500).json({ success: false, message: error.message });
@@ -151,31 +193,49 @@ export const updateUserData = async (req, res) => {
 export const discoverUsers = async (req, res) => {
   try {
     const { userId } = req.auth();
-    const { input } = req.body;
+    const { input = "", university = "", major = "", year = "" } = req.body;
 
-    if (!input?.trim()) {
-      return res.json({ success: true, users: [] });
+    const toRegex = (text) =>
+      new RegExp(String(text).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+
+    const query = { _id: { $ne: userId } };
+    if (input.trim()) {
+      const regex = toRegex(input);
+      query.$or = ["username", "full_name", "location", "skills", "interests"].map(
+        (field) => ({ [field]: regex }),
+      );
+    }
+    if (university.trim()) query.university = toRegex(university);
+    if (major.trim()) query.major = toRegex(major);
+    if (year) query.year = Number(year);
+
+    const searching = Object.keys(query).length > 1;
+    let users = await User.find(query).select("-email").limit(searching ? 50 : 500);
+
+    // No search: suggest classmates by what they share with the current user
+    if (!searching) {
+      const me = await User.findById(userId);
+      const lower = (v) => String(v || "").trim().toLowerCase();
+      const shared = (mine = [], theirs = []) => {
+        const set = new Set(mine.map(lower));
+        return theirs.filter((v) => set.has(lower(v))).length;
+      };
+      const same = (a, b) => (lower(a) && lower(a) === lower(b) ? 1 : 0);
+      const score = (u) =>
+        3 * same(me?.university, u.university) +
+        3 * same(me?.major, u.major) +
+        2 * shared(me?.interests, u.interests) +
+        shared(me?.skills, u.skills);
+
+      users = users
+        .map((u) => ({ u, points: score(u) }))
+        .filter((item) => item.points > 0)
+        .sort((a, b) => b.points - a.points)
+        .slice(0, 12)
+        .map((item) => item.u);
     }
 
-    const searchRegex = new RegExp(
-      input.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-      "i",
-    );
-
-    const allUsers = await User.find({
-      $or: [
-        { username: searchRegex },
-        { email: searchRegex },
-        { full_name: searchRegex },
-        { location: searchRegex },
-      ],
-    });
-
-    const filteredUsers = allUsers.filter(
-      (user) => user._id.toString() !== userId.toString(),
-    );
-
-    res.json({ success: true, users: filteredUsers });
+    res.json({ success: true, users });
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -219,6 +279,8 @@ export const followUser = async (req, res) => {
 
     await user.save();
     await toUser.save();
+
+    await notify({ to: id, from: userId, type: "follow", link: `/profile/${userId}` });
 
     res.json({
       success: true,
@@ -344,6 +406,8 @@ export const sendConnectionRequest = async (req, res) => {
       to_user_id: id,
     });
 
+    await notify({ to: id, from: userId, type: "connection_request", link: "/connections" });
+
     await inngest.send({
       name: "app/connection-request",
       data: { connectionId: newConnection._id },
@@ -446,6 +510,8 @@ export const acceptConnectionRequest = async (req, res) => {
     connection.status = "accepted";
     await connection.save();
 
+    await notify({ to: id, from: userId, type: "connection_accepted", link: `/profile/${userId}` });
+
     return res.json({
       success: true,
       message: "Connection accepted successfully",
@@ -462,11 +528,11 @@ export const acceptConnectionRequest = async (req, res) => {
 export const getUserProfile = async (req, res) => {
   try {
     const { profileId } = req.body;
-    const profile = await User.findById(profileId);
+    const profile = await User.findById(profileId).select("-email");
     if (!profile) {
       return res.json({ success: false, message: "Profile not found" });
     }
-    const posts = await Post.find({ user: profileId }).populate("user");
+    const posts = await Post.find({ user: profileId }).populate("user", "-email");
     res.json({ success: true, profile, posts });
   } catch (error) {
     console.log(error);

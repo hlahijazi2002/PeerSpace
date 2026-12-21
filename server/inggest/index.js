@@ -5,7 +5,7 @@ import Connection from "../models/Connections.js";
 import Message from "../models/Message.js";
 import Story from "../models/Story.js";
 
-export const inngest = new Inngest({ id: "my-app" });
+export const inngest = new Inngest({ id: "peerspace" });
 
 // Create user
 const syncUserCreation = inngest.createFunction(
@@ -97,7 +97,7 @@ const sendNewConnectionRequestReminder = inngest.createFunction(
     <p>Click <a href="${process.env.FRONTEND_URL}/connections" style="color:#10b981;">here</a>
     to accept or reject the request</p>
     <br/>
-    <p>Thanks, <br/>Knot - Stay Connected</p>
+    <p>Thanks, <br/>PeerSpace - Learn Together</p>
 </div>`;
 
       await sendEmail({
@@ -129,7 +129,7 @@ const sendNewConnectionRequestReminder = inngest.createFunction(
     <p>Click <a href="${process.env.FRONTEND_URL}/connections" style="color:#10b981;">here</a>
     to accept or reject the request</p>
     <br/>
-    <p>Thanks, <br/>Knot - Stay Connected</p>
+    <p>Thanks, <br/>PeerSpace - Learn Together</p>
 </div>`;
 
       await sendEmail({
@@ -185,7 +185,7 @@ const sendNotificationOfUnseenMessages = inngest.createFunction(
       <p>You have ${unseenCount[userId]} unseen messages</p>
       <p>Click <a href="${process.env.FRONTEND_URL}/messages" style="color:#10b981;">here</a> to view them</p>
       <br/>
-      <p>Thanks , <br /> Knot - Stay Connected </p>
+      <p>Thanks , <br /> PeerSpace - Learn Together </p>
       </div>
       `;
 
