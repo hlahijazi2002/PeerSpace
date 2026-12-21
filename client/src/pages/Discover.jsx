@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Loading from "../components/Loading";
 import UserCard from "../components/UserCard";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import toast from "react-hot-toast";
 import api from "../api/axios.js";
 
@@ -54,19 +54,28 @@ const Discover = () => {
   return (
     <div className="min-h-screen bg-slate-50">
       <div className="max-w-6xl mx-auto p-6">
-        <h1 className="text-3xl font-bold text-slate-900 mb-6">Discover People</h1>
+        <h1 className="text-3xl font-bold text-slate-900 mb-6">
+          Discover People
+        </h1>
 
-        <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-8">
+        <form
+          onSubmit={handleSubmit}
+          className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-8"
+        >
           <input {...bind("input")} placeholder="Name, skill or interest" />
           <input {...bind("university")} placeholder="University" />
           <input {...bind("major")} placeholder="Major" />
           <select {...bind("year")}>
             <option value="">Any year</option>
             {[1, 2, 3, 4, 5, 6, 7].map((y) => (
-              <option key={y} value={y}>Year {y}</option>
+              <option key={y} value={y}>
+                Year {y}
+              </option>
             ))}
           </select>
-          <button className="p-2 rounded-md bg-indigo-600 text-white text-sm">Search</button>
+          <button className="p-2 rounded-md bg-indigo-600 text-white text-sm">
+            Search
+          </button>
         </form>
 
         <h2 className="font-semibold text-slate-700 mb-4">

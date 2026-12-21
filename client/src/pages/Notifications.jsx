@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch } from "react-redux";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import moment from "moment";
 import toast from "react-hot-toast";
 import api from "../api/axios.js";
@@ -48,16 +48,26 @@ const Notifications = () => {
               <Link
                 to={item.link}
                 className={`flex items-center gap-3 rounded-lg border p-3 ${
-                  item.read ? "bg-white border-slate-200" : "bg-indigo-50 border-indigo-200"
+                  item.read
+                    ? "bg-white border-slate-200"
+                    : "bg-indigo-50 border-indigo-200"
                 }`}
               >
-                <img src={item.actor?.profile_picture} alt="" className="w-10 h-10 rounded-full bg-slate-200" />
+                <img
+                  src={item.actor?.profile_picture}
+                  alt=""
+                  className="w-10 h-10 rounded-full bg-slate-200"
+                />
                 <div className="text-sm">
                   <p>
-                    <span className="font-semibold">{item.actor?.full_name}</span>{" "}
+                    <span className="font-semibold">
+                      {item.actor?.full_name}
+                    </span>{" "}
                     {notificationText[item.type]}
                   </p>
-                  <p className="text-xs text-slate-500">{moment(item.createdAt).fromNow()}</p>
+                  <p className="text-xs text-slate-500">
+                    {moment(item.createdAt).fromNow()}
+                  </p>
                 </div>
               </Link>
             </li>

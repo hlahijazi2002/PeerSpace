@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import UserProfileInfo from "../components/UserProfileInfo";
 import moment from "moment";
 import ProfileModal from "../components/ProfileModal";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import api from "../api/axios";
 import toast from "react-hot-toast";
 import { useSelector } from "react-redux";

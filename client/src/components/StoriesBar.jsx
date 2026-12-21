@@ -4,7 +4,7 @@ import StoryModal from "./StoryModal";
 import StoryViewer from "./StoryViewer";
 import toast from "react-hot-toast";
 import api from "../api/axios";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 
 const StoriesBar = () => {
   const [stories, setStories] = useState([]);

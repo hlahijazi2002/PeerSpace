@@ -5,7 +5,7 @@ import StoriesBar from "../components/StoriesBar";
 import "../index.css";
 import Post from "../components/Post";
 import RecentsMessages from "../components/RecentsMessages";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import toast from "react-hot-toast";
 import api from "../api/axios";
 

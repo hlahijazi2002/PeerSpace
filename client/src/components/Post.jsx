@@ -12,7 +12,7 @@ import DOMPurify from "dompurify";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import api from "../api/axios";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import toast from "react-hot-toast";
 import ReportButton from "./ReportButton";
 
@@ -64,7 +64,10 @@ const Post = ({ post }) => {
   const handleDelete = async () => {
     if (!window.confirm("Delete this post? This cannot be undone.")) return;
     try {
-      const { data } = await api.delete(`/api/post/${post._id}`, await authHeaders());
+      const { data } = await api.delete(
+        `/api/post/${post._id}`,
+        await authHeaders(),
+      );
       if (!data.success) throw new Error(data.message);
       setDeleted(true);
       toast.success(data.message);
@@ -287,10 +290,16 @@ const Post = ({ post }) => {
               className="w-full rounded-md border border-gray-300 p-2 text-sm"
             />
             <div className="flex justify-end gap-3 text-sm">
-              <button onClick={() => setEditing(false)} className="text-gray-500">
+              <button
+                onClick={() => setEditing(false)}
+                className="text-gray-500"
+              >
                 Cancel
               </button>
-              <button onClick={handleSaveEdit} className="text-indigo-600 font-medium">
+              <button
+                onClick={handleSaveEdit}
+                className="text-indigo-600 font-medium"
+              >
                 Save
               </button>
             </div>

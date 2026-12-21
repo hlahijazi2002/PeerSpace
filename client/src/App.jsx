@@ -14,7 +14,7 @@ import Projects from "./pages/Projects";
 import Admin from "./pages/Admin";
 import Notifications from "./pages/Notifications";
 import VerifyStudent from "./pages/VerifyStudent";
-import { useUser, useAuth } from "@clerk/clerk-react";
+import { useUser, useAuth } from "@clerk/react";
 import { Toaster } from "react-hot-toast";
 import "./index.css";
 import { useEffect } from "react";

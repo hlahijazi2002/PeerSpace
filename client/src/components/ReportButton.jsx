@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Flag } from "lucide-react";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import toast from "react-hot-toast";
 import api from "../api/axios.js";
 
@@ -47,9 +47,15 @@ const ReportButton = ({ type, id }) => {
       </button>
       {open && (
         <div className="absolute right-0 z-20 mt-2 w-60 space-y-2 rounded-lg border border-gray-200 bg-white p-3 shadow-lg">
-          <select value={reason} onChange={(e) => setReason(e.target.value)} className="w-full rounded border border-gray-300 p-1.5 text-sm">
+          <select
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            className="w-full rounded border border-gray-300 p-1.5 text-sm"
+          >
             {reasons.map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
+              <option key={value} value={value}>
+                {label}
+              </option>
             ))}
           </select>
           <textarea
@@ -61,8 +67,20 @@ const ReportButton = ({ type, id }) => {
             className="w-full rounded border border-gray-300 p-1.5 text-sm"
           />
           <div className="flex justify-end gap-3 text-sm">
-            <button type="button" onClick={() => setOpen(false)} className="text-gray-500">Cancel</button>
-            <button type="button" onClick={send} className="text-red-600 font-medium">Send report</button>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="text-gray-500"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={send}
+              className="text-red-600 font-medium"
+            >
+              Send report
+            </button>
           </div>
         </div>
       )}

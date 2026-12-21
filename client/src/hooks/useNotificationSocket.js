@@ -1,10 +1,13 @@
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import { io } from "socket.io-client";
 import toast from "react-hot-toast";
 import api from "../api/axios.js";
-import { incrementUnread, setUnread } from "../features/notifications/notificationSlice.js";
+import {
+  incrementUnread,
+  setUnread,
+} from "../features/notifications/notificationSlice.js";
 import { notificationText } from "../utils/notificationText.js";
 
 // Loads the unread count, then listens for live notifications
@@ -30,7 +33,9 @@ const useNotificationSocket = (enabled) => {
         socket = io(import.meta.env.VITE_BASEURL, { auth: { token } });
         socket.on("notification", (item) => {
           dispatch(incrementUnread());
-          toast(`${item.actor?.full_name || "Someone"} ${notificationText[item.type] || ""}`);
+          toast(
+            `${item.actor?.full_name || "Someone"} ${notificationText[item.type] || ""}`,
+          );
         });
       } catch (error) {
         console.error("Notifications error:", error.message);

@@ -1,7 +1,7 @@
 import { ImageIcon, SendHorizonal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import { io } from "socket.io-client";
 import toast from "react-hot-toast";
 import api from "../api/axios";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
 import api from "../api/axios.js";
@@ -65,7 +65,10 @@ const Admin = () => {
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
           {Object.entries(labels).map(([key, label]) => (
-            <div key={key} className="bg-white border border-slate-200 rounded-lg p-4">
+            <div
+              key={key}
+              className="bg-white border border-slate-200 rounded-lg p-4"
+            >
               <p className="text-2xl font-bold text-indigo-900">{stats[key]}</p>
               <p className="text-sm text-slate-500">{label}</p>
             </div>
@@ -79,30 +82,68 @@ const Admin = () => {
       ) : (
         <ul className="space-y-3">
           {reports.map((report) => (
-            <li key={report._id} className="bg-white border border-slate-200 rounded-lg p-4 space-y-2">
+            <li
+              key={report._id}
+              className="bg-white border border-slate-200 rounded-lg p-4 space-y-2"
+            >
               <p className="text-sm text-slate-500">
-                {report.targetType} · {report.reason} · reported by {report.reporter?.full_name}
+                {report.targetType} · {report.reason} · reported by{" "}
+                {report.reporter?.full_name}
               </p>
-              <p className="text-sm whitespace-pre-line break-words">{report.preview}</p>
-              {report.details && <p className="text-sm text-slate-600">Note: {report.details}</p>}
+              <p className="text-sm whitespace-pre-line break-words">
+                {report.preview}
+              </p>
+              {report.details && (
+                <p className="text-sm text-slate-600">Note: {report.details}</p>
+              )}
               {report.author && (
                 <p className="text-sm">
                   Author: {report.author.full_name} (@{report.author.username})
-                  {report.author.isBanned && <span className="text-red-600"> · banned</span>}
+                  {report.author.isBanned && (
+                    <span className="text-red-600"> · banned</span>
+                  )}
                 </p>
               )}
               <div className="flex flex-wrap gap-4 text-sm">
-                <button onClick={() => act(`/api/admin/reports/${report._id}/dismiss`)} className="text-slate-600">Dismiss</button>
+                <button
+                  onClick={() =>
+                    act(`/api/admin/reports/${report._id}/dismiss`)
+                  }
+                  className="text-slate-600"
+                >
+                  Dismiss
+                </button>
                 {report.targetType !== "user" && (
-                  <button onClick={() => act(`/api/admin/reports/${report._id}/remove`)} className="text-red-600">Remove content</button>
+                  <button
+                    onClick={() =>
+                      act(`/api/admin/reports/${report._id}/remove`)
+                    }
+                    className="text-red-600"
+                  >
+                    Remove content
+                  </button>
                 )}
-                {report.author && report.author.accessRole !== "admin" && (
-                  report.author.isBanned ? (
-                    <button onClick={() => act(`/api/admin/users/${report.author._id}/unban`)} className="text-green-600">Unban user</button>
+                {report.author &&
+                  report.author.accessRole !== "admin" &&
+                  (report.author.isBanned ? (
+                    <button
+                      onClick={() =>
+                        act(`/api/admin/users/${report.author._id}/unban`)
+                      }
+                      className="text-green-600"
+                    >
+                      Unban user
+                    </button>
                   ) : (
-                    <button onClick={() => act(`/api/admin/users/${report.author._id}/ban`)} className="text-red-600">Ban user</button>
-                  )
-                )}
+                    <button
+                      onClick={() =>
+                        act(`/api/admin/users/${report.author._id}/ban`)
+                      }
+                      className="text-red-600"
+                    >
+                      Ban user
+                    </button>
+                  ))}
               </div>
             </li>
           ))}

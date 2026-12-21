@@ -2,7 +2,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { Image, X } from "lucide-react";
 import { useSelector } from "react-redux";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 
