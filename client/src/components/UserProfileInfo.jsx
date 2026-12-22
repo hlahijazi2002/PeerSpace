@@ -2,6 +2,7 @@ import { Calendar, MapPin, PenBox, Verified } from "lucide-react";
 import moment from "moment";
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
+import ProfileActions from "./ProfileActions";
 
 const UserProfileInfo = ({ user, posts, profileId, setShowEdit }) => {
   const currentUser = useSelector((state) => state.user.value);
@@ -31,6 +32,7 @@ const UserProfileInfo = ({ user, posts, profileId, setShowEdit }) => {
               </div>
               <p>{user.username ? `@${user.username}` : "Add a username"}</p>
             </div>
+            {!isOwnProfile && <ProfileActions userId={user._id} />}
             {isOwnProfile && (
               <button
                 onClick={() => setShowEdit(true)}

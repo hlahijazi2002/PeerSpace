@@ -16,6 +16,9 @@ const storySchema = new mongoose.Schema(
   { timestamps: true, minimize: false },
 );
 
+// Stories disappear 24 hours after they are created (MongoDB removes them automatically)
+storySchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 });
+
 const Story = mongoose.model("Story", storySchema);
 
 export default Story;
