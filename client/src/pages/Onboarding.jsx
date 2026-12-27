@@ -17,6 +17,7 @@ const Onboarding = () => {
   const navigate = useNavigate();
   const { getToken } = useAuth();
   const [saving, setSaving] = useState(false);
+  const [firstTime] = useState(!user.university);
   const [form, setForm] = useState({
     role: user.role || "student",
     university: user.university || "",
@@ -44,7 +45,7 @@ const Onboarding = () => {
     const token = await getToken();
     const result = await dispatch(updateAcademic({ info, token }));
     setSaving(false);
-    if (updateAcademic.fulfilled.match(result)) navigate("/");
+    if (updateAcademic.fulfilled.match(result)) navigate(firstTime ? "/" : "/profile");
   };
 
   return (

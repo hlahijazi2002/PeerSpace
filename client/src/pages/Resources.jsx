@@ -59,6 +59,13 @@ const Resources = () => {
   const handleUpload = async (e) => {
     e.preventDefault();
     const form = e.target;
+    const file = new FormData(form).get("file");
+    if (!file || file.type !== "application/pdf") {
+      return toast.error("Only PDF files are allowed.");
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      return toast.error("File size must not exceed 4 MB.");
+    }
     setSaving(true);
     const data = await request({
       method: "post",

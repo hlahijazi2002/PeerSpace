@@ -6,6 +6,7 @@ import { MessageCircle, UserCheck, UserPlus } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../api/axios.js";
 import { fetchUser } from "../features/user/userSlice";
+import { fetchConnections } from "../features/connections/connectionSlice";
 
 // Follow / connect / message buttons shown on other people's profiles
 const ProfileActions = ({ userId }) => {
@@ -13,7 +14,9 @@ const ProfileActions = ({ userId }) => {
   const { getToken } = useAuth();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const sent = useSelector((state) => state.connections.sentRequests) || [];
   const [requested, setRequested] = useState(false);
+  const pending = requested || sent.includes(userId);
 
   const following = me?.following?.includes(userId);
   const connected = me?.connections?.includes(userId);
@@ -25,6 +28,7 @@ const ProfileActions = ({ userId }) => {
       if (!data.success) throw new Error(data.message);
       toast.success(data.message);
       dispatch(fetchUser(token));
+      dispatch(fetchConnections(token));
       return true;
     } catch (error) {
       toast.error(error.response?.data?.message || error.message);
@@ -50,13 +54,13 @@ const ProfileActions = ({ userId }) => {
         </button>
       ) : (
         <button
-          disabled={requested}
+          disabled={pending}
           onClick={async () => {
             if (await call("/api/user/connect")) setRequested(true);
           }}
           className={`${base} border border-gray-300 text-gray-700 disabled:opacity-60`}
         >
-          {requested ? "Request sent" : "Connect"}
+          {pending ? "Pending" : "Connect"}
         </button>
       )}
     </div>

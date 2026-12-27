@@ -1,13 +1,16 @@
 import { useAuth } from "@clerk/react";
-import { MapPin, MessageCircle, Plus, UserPlus } from "lucide-react";
+import { Clock, MapPin, MessageCircle, Plus, UserPlus } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { BadgeCheck } from "lucide-react";
 import { fetchUser } from "../features/user/userSlice";
+import { fetchConnections } from "../features/connections/connectionSlice";
 import toast from "react-hot-toast";
 import api from "../api/axios";
 const UserCard = ({ user }) => {
   const currentUser = useSelector((state) => state.user.value);
+  const sent = useSelector((state) => state.connections.sentRequests) || [];
+  const pending = sent.includes(user._id);
   const { getToken } = useAuth();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -31,6 +34,7 @@ const UserCard = ({ user }) => {
     }
   };
   const handleConnectionRequest = async () => {
+    if (pending) return;
     if (currentUser.connections.includes(user._id)) {
       return navigate("/messages/" + user._id);
     }
@@ -44,7 +48,7 @@ const UserCard = ({ user }) => {
       );
       if (data.success) {
         toast.success(data.message);
-        dispatch(fetchUser(await getToken()));
+        dispatch(fetchConnections(await getToken()));
       } else {
         toast.error(data.message);
       }
@@ -62,7 +66,8 @@ const UserCard = ({ user }) => {
           <img
             src={user.profile_picture}
             alt=""
-            className="rounded-full w-16 shadow-md mx-auto"
+            className="rounded-full w-16 shadow-md mx-auto cursor-pointer"
+            onClick={() => navigate("/profile/" + user._id)}
           />
         </div>
 
@@ -104,11 +109,19 @@ const UserCard = ({ user }) => {
         >
           {currentUser?.connections.includes(user._id) ? (
             <MessageCircle className="h-5 w-5 group-hover:scale-105 transition " />
+          ) : pending ? (
+            <Clock className="h-5 w-5 text-amber-600" title="Request pending" />
           ) : (
             <Plus className="h-5 w-5 group-hover:scale-105 transition " />
           )}
         </button>
       </div>
+      <button
+        onClick={() => navigate("/profile/" + user._id)}
+        className="mt-3 text-sm text-indigo-700 hover:underline cursor-pointer"
+      >
+        View profile
+      </button>
     </div>
   );
 };

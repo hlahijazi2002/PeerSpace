@@ -130,8 +130,14 @@ const Chat = () => {
 
     connectSocket();
 
+    // Safety net: if the live connection is not available, check for new messages every 5 seconds
+    const fallback = setInterval(() => {
+      if (!socket?.connected) fetchUserMessages();
+    }, 5000);
+
     return () => {
       cancelled = true;
+      clearInterval(fallback);
       if (socket) {
         socket.disconnect();
       }

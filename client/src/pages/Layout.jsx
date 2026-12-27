@@ -5,6 +5,7 @@ import Loading from "../components/Loading";
 import SideBar from "../components/SideBar";
 import useNotificationSocket from "../hooks/useNotificationSocket";
 import { useSelector } from "react-redux";
+import { useClerk } from "@clerk/react";
 
 function Layout() {
   const user = useSelector((state) => state.user.value);
@@ -14,11 +15,26 @@ function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const { pathname } = useLocation();
+  const { signOut } = useClerk();
 
   useNotificationSocket(Boolean(user?._id));
 
   if (loading) {
     return <Loading />;
+  }
+
+  if (error && /suspended/i.test(String(error))) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
+        <p className="text-xl font-semibold text-gray-900">Account suspended</p>
+        <p className="text-gray-600 text-sm max-w-sm">
+          Your account has been suspended by an administrator. Please contact the PeerSpace team if you think this is a mistake.
+        </p>
+        <button onClick={() => signOut()} className="px-4 py-2 rounded-lg bg-indigo-700 text-white">
+          Sign out
+        </button>
+      </div>
+    );
   }
 
   if (error) {

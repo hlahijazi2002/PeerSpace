@@ -43,8 +43,22 @@ const useNotificationSocket = (enabled) => {
     };
     start();
 
+    // Safety net: if the live connection is not available, refresh the unread counter every 20 seconds
+    const fallback = setInterval(async () => {
+      if (socket?.connected) return;
+      try {
+        const { data } = await api.get("/api/notification", {
+          headers: { Authorization: `Bearer ${await getToken()}` },
+        });
+        if (data.success) dispatch(setUnread(data.unread));
+      } catch {
+        // ignore: the next tick will try again
+      }
+    }, 20000);
+
     return () => {
       cancelled = true;
+      clearInterval(fallback);
       socket?.disconnect();
     };
   }, [enabled, getToken, dispatch]);

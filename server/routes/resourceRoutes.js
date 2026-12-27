@@ -10,7 +10,12 @@ const upload = multer({
 
 const uploadPdf = (req, res, next) =>
   upload(req, res, (error) =>
-    error ? res.status(400).json({ success: false, message: error.message }) : next(),
+    error
+      ? res.status(400).json({
+          success: false,
+          message: error.code === "LIMIT_FILE_SIZE" ? "File size must not exceed 4 MB." : error.message,
+        })
+      : next(),
   );
 
 const resourceRouter = express.Router();

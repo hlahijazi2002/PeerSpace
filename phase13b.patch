@@ -1,0 +1,319 @@
+diff --git a/client/src/api/axios.js b/client/src/api/axios.js
+index 36090b5..53f277d 100644
+--- a/client/src/api/axios.js
++++ b/client/src/api/axios.js
+@@ -5,4 +5,13 @@ const api = axios.create({
+   timeout: 60000,
+ });
+ 
++// Use the message sent by the server (for example "Your account has been suspended")
++api.interceptors.response.use(
++  (response) => response,
++  (error) => {
++    if (error.response?.data?.message) error.message = error.response.data.message;
++    return Promise.reject(error);
++  },
++);
++
+ export default api;
+diff --git a/client/src/components/ProfileActions.jsx b/client/src/components/ProfileActions.jsx
+index d9d3c4e..bccf08f 100644
+--- a/client/src/components/ProfileActions.jsx
++++ b/client/src/components/ProfileActions.jsx
+@@ -6,6 +6,7 @@ import { MessageCircle, UserCheck, UserPlus } from "lucide-react";
+ import toast from "react-hot-toast";
+ import api from "../api/axios.js";
+ import { fetchUser } from "../features/user/userSlice";
++import { fetchConnections } from "../features/connections/connectionSlice";
+ 
+ // Follow / connect / message buttons shown on other people's profiles
+ const ProfileActions = ({ userId }) => {
+@@ -13,7 +14,9 @@ const ProfileActions = ({ userId }) => {
+   const { getToken } = useAuth();
+   const dispatch = useDispatch();
+   const navigate = useNavigate();
++  const sent = useSelector((state) => state.connections.sentRequests) || [];
+   const [requested, setRequested] = useState(false);
++  const pending = requested || sent.includes(userId);
+ 
+   const following = me?.following?.includes(userId);
+   const connected = me?.connections?.includes(userId);
+@@ -25,6 +28,7 @@ const ProfileActions = ({ userId }) => {
+       if (!data.success) throw new Error(data.message);
+       toast.success(data.message);
+       dispatch(fetchUser(token));
++      dispatch(fetchConnections(token));
+       return true;
+     } catch (error) {
+       toast.error(error.response?.data?.message || error.message);
+@@ -50,13 +54,13 @@ const ProfileActions = ({ userId }) => {
+         </button>
+       ) : (
+         <button
+-          disabled={requested}
++          disabled={pending}
+           onClick={async () => {
+             if (await call("/api/user/connect")) setRequested(true);
+           }}
+           className={`${base} border border-gray-300 text-gray-700 disabled:opacity-60`}
+         >
+-          {requested ? "Request sent" : "Connect"}
++          {pending ? "Pending" : "Connect"}
+         </button>
+       )}
+     </div>
+diff --git a/client/src/components/UserCard.jsx b/client/src/components/UserCard.jsx
+index 80fdd5a..e1bce4c 100644
+--- a/client/src/components/UserCard.jsx
++++ b/client/src/components/UserCard.jsx
+@@ -1,13 +1,16 @@
+ import { useAuth } from "@clerk/react";
+-import { MapPin, MessageCircle, Plus, UserPlus } from "lucide-react";
++import { Clock, MapPin, MessageCircle, Plus, UserPlus } from "lucide-react";
+ import { useDispatch, useSelector } from "react-redux";
+ import { useNavigate } from "react-router-dom";
+ import { BadgeCheck } from "lucide-react";
+ import { fetchUser } from "../features/user/userSlice";
++import { fetchConnections } from "../features/connections/connectionSlice";
+ import toast from "react-hot-toast";
+ import api from "../api/axios";
+ const UserCard = ({ user }) => {
+   const currentUser = useSelector((state) => state.user.value);
++  const sent = useSelector((state) => state.connections.sentRequests) || [];
++  const pending = sent.includes(user._id);
+   const { getToken } = useAuth();
+   const dispatch = useDispatch();
+   const navigate = useNavigate();
+@@ -31,6 +34,7 @@ const UserCard = ({ user }) => {
+     }
+   };
+   const handleConnectionRequest = async () => {
++    if (pending) return;
+     if (currentUser.connections.includes(user._id)) {
+       return navigate("/messages/" + user._id);
+     }
+@@ -44,7 +48,7 @@ const UserCard = ({ user }) => {
+       );
+       if (data.success) {
+         toast.success(data.message);
+-        dispatch(fetchUser(await getToken()));
++        dispatch(fetchConnections(await getToken()));
+       } else {
+         toast.error(data.message);
+       }
+@@ -62,7 +66,8 @@ const UserCard = ({ user }) => {
+           <img
+             src={user.profile_picture}
+             alt=""
+-            className="rounded-full w-16 shadow-md mx-auto"
++            className="rounded-full w-16 shadow-md mx-auto cursor-pointer"
++            onClick={() => navigate("/profile/" + user._id)}
+           />
+         </div>
+ 
+@@ -102,11 +107,19 @@ const UserCard = ({ user }) => {
+         >
+           {currentUser?.connections.includes(user._id) ? (
+             <MessageCircle className="h-5 w-5 group-hover:scale-105 transition " />
++          ) : pending ? (
++            <Clock className="h-5 w-5 text-amber-600" title="Request pending" />
+           ) : (
+             <Plus className="h-5 w-5 group-hover:scale-105 transition " />
+           )}
+         </button>
+       </div>
++      <button
++        onClick={() => navigate("/profile/" + user._id)}
++        className="mt-3 text-sm text-indigo-700 hover:underline cursor-pointer"
++      >
++        View profile
++      </button>
+     </div>
+   );
+ };
+diff --git a/client/src/features/connections/connectionSlice.js b/client/src/features/connections/connectionSlice.js
+index 4da5c2a..3b1c24d 100644
+--- a/client/src/features/connections/connectionSlice.js
++++ b/client/src/features/connections/connectionSlice.js
+@@ -4,6 +4,7 @@ import api from "../../api/axios.js";
+ const initialState = {
+   connections: [],
+   pendingConnections: [],
++  sentRequests: [],
+   followers: [],
+   following: [],
+   loading: false,
+@@ -43,6 +44,7 @@ const connectionsSlice = createSlice({
+         state.loading = false;
+         state.connections = action.payload.connections || [];
+         state.pendingConnections = action.payload.pendingConnections || [];
++        state.sentRequests = action.payload.sentRequests || [];
+         state.followers = action.payload.followers || [];
+         state.following = action.payload.following || [];
+       })
+diff --git a/client/src/hooks/useNotificationSocket.js b/client/src/hooks/useNotificationSocket.js
+index 6402dc1..44d712d 100644
+--- a/client/src/hooks/useNotificationSocket.js
++++ b/client/src/hooks/useNotificationSocket.js
+@@ -38,8 +38,22 @@ const useNotificationSocket = (enabled) => {
+     };
+     start();
+ 
++    // Safety net: if the live connection is not available, refresh the unread counter every 20 seconds
++    const fallback = setInterval(async () => {
++      if (socket?.connected) return;
++      try {
++        const { data } = await api.get("/api/notification", {
++          headers: { Authorization: `Bearer ${await getToken()}` },
++        });
++        if (data.success) dispatch(setUnread(data.unread));
++      } catch {
++        // ignore: the next tick will try again
++      }
++    }, 20000);
++
+     return () => {
+       cancelled = true;
++      clearInterval(fallback);
+       socket?.disconnect();
+     };
+   }, [enabled, getToken, dispatch]);
+diff --git a/client/src/pages/Chat.jsx b/client/src/pages/Chat.jsx
+index a5aea28..eed3f93 100644
+--- a/client/src/pages/Chat.jsx
++++ b/client/src/pages/Chat.jsx
+@@ -130,8 +130,14 @@ const Chat = () => {
+ 
+     connectSocket();
+ 
++    // Safety net: if the live connection is not available, check for new messages every 5 seconds
++    const fallback = setInterval(() => {
++      if (!socket?.connected) fetchUserMessages();
++    }, 5000);
++
+     return () => {
+       cancelled = true;
++      clearInterval(fallback);
+       if (socket) {
+         socket.disconnect();
+       }
+diff --git a/client/src/pages/Layout.jsx b/client/src/pages/Layout.jsx
+index cfdc51c..f1244bf 100644
+--- a/client/src/pages/Layout.jsx
++++ b/client/src/pages/Layout.jsx
+@@ -5,6 +5,7 @@ import Loading from "../components/Loading";
+ import SideBar from "../components/SideBar";
+ import useNotificationSocket from "../hooks/useNotificationSocket";
+ import { useSelector } from "react-redux";
++import { useClerk } from "@clerk/react";
+ 
+ function Layout() {
+   const user = useSelector((state) => state.user.value);
+@@ -14,6 +15,7 @@ function Layout() {
+   const [sidebarOpen, setSidebarOpen] = useState(false);
+ 
+   const { pathname } = useLocation();
++  const { signOut } = useClerk();
+ 
+   useNotificationSocket(Boolean(user?._id));
+ 
+@@ -21,6 +23,20 @@ function Layout() {
+     return <Loading />;
+   }
+ 
++  if (error && /suspended/i.test(String(error))) {
++    return (
++      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
++        <p className="text-xl font-semibold text-gray-900">Account suspended</p>
++        <p className="text-gray-600 text-sm max-w-sm">
++          Your account has been suspended by an administrator. Please contact the PeerSpace team if you think this is a mistake.
++        </p>
++        <button onClick={() => signOut()} className="px-4 py-2 rounded-lg bg-indigo-700 text-white">
++          Sign out
++        </button>
++      </div>
++    );
++  }
++
+   if (error) {
+     return (
+       <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6">
+diff --git a/client/src/pages/Onboarding.jsx b/client/src/pages/Onboarding.jsx
+index 82937b0..70b906b 100644
+--- a/client/src/pages/Onboarding.jsx
++++ b/client/src/pages/Onboarding.jsx
+@@ -13,6 +13,7 @@ const Onboarding = () => {
+   const navigate = useNavigate();
+   const { getToken } = useAuth();
+   const [saving, setSaving] = useState(false);
++  const [firstTime] = useState(!user.university);
+   const [form, setForm] = useState({
+     role: user.role || "student",
+     university: user.university || "",
+@@ -36,7 +37,7 @@ const Onboarding = () => {
+     const token = await getToken();
+     const result = await dispatch(updateAcademic({ info, token }));
+     setSaving(false);
+-    if (updateAcademic.fulfilled.match(result)) navigate("/");
++    if (updateAcademic.fulfilled.match(result)) navigate(firstTime ? "/" : "/profile");
+   };
+ 
+   return (
+diff --git a/server/configs/socket.js b/server/configs/socket.js
+index 1fde992..e298d56 100644
+--- a/server/configs/socket.js
++++ b/server/configs/socket.js
+@@ -5,7 +5,15 @@ export let io;
+ export const initializeSocket = (httpServer) => {
+   io = new Server(httpServer, {
+     cors: {
+-      origin: process.env.CLIENT_URL || "http://localhost:5173",
++      origin: (origin, callback) => {
++        const allowed = [process.env.CLIENT_URL, process.env.FRONTEND_URL, "http://localhost:5173"]
++          .filter(Boolean)
++          .flatMap((value) => value.split(","))
++          .map((value) => value.trim().replace(/\/+$/, ""));
++        const ok = !origin || allowed.includes(origin);
++        if (!ok) console.log("Socket.IO blocked origin:", origin, "| allowed:", allowed.join(", "));
++        callback(null, ok);
++      },
+       methods: ["GET", "POST"],
+       credentials: true,
+     },
+diff --git a/server/controllers/userContoller.js b/server/controllers/userContoller.js
+index 8b4fc64..f92c3d2 100644
+--- a/server/controllers/userContoller.js
++++ b/server/controllers/userContoller.js
+@@ -448,8 +448,14 @@ export const getUserConnections = async (req, res) => {
+       status: "pending",
+     }).populate("from_user_id");
+ 
++    const sentRequests = await Connection.find({
++      from_user_id: userId,
++      status: "pending",
++    }).select("to_user_id");
++
+     res.json({
+       success: true,
++      sentRequests: sentRequests.map((connection) => connection.to_user_id),
+       connections: user.connections,
+       followers: user.followers,
+       following: user.following,
+diff --git a/server/routes/resourceRoutes.js b/server/routes/resourceRoutes.js
+index f158818..0f10e2b 100644
+--- a/server/routes/resourceRoutes.js
++++ b/server/routes/resourceRoutes.js
+@@ -10,7 +10,12 @@ const upload = multer({
+ 
+ const uploadPdf = (req, res, next) =>
+   upload(req, res, (error) =>
+-    error ? res.status(400).json({ success: false, message: error.message }) : next(),
++    error
++      ? res.status(400).json({
++          success: false,
++          message: error.code === "LIMIT_FILE_SIZE" ? "File size must not exceed 4 MB." : error.message,
++        })
++      : next(),
+   );
+ 
+ const resourceRouter = express.Router();

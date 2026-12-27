@@ -448,8 +448,14 @@ export const getUserConnections = async (req, res) => {
       status: "pending",
     }).populate("from_user_id");
 
+    const sentRequests = await Connection.find({
+      from_user_id: userId,
+      status: "pending",
+    }).select("to_user_id");
+
     res.json({
       success: true,
+      sentRequests: sentRequests.map((connection) => connection.to_user_id),
       connections: user.connections,
       followers: user.followers,
       following: user.following,

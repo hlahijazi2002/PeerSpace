@@ -4,6 +4,7 @@ import api from "../../api/axios.js";
 const initialState = {
   connections: [],
   pendingConnections: [],
+  sentRequests: [],
   followers: [],
   following: [],
   loading: false,
@@ -43,6 +44,7 @@ const connectionsSlice = createSlice({
         state.loading = false;
         state.connections = action.payload.connections || [];
         state.pendingConnections = action.payload.pendingConnections || [];
+        state.sentRequests = action.payload.sentRequests || [];
         state.followers = action.payload.followers || [];
         state.following = action.payload.following || [];
       })
